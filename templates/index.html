@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SurveyAutomator - Rapid Data Entry & Survey Management</title>
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Kanit:wght@300;400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+  <div class="app-container">
+    
+    <!-- Top Header -->
+    <header>
+      <div class="logo-area">
+        <div class="logo-icon">
+          <i class="fa-solid fa-keyboard"></i>
+        </div>
+        <div class="logo-text">
+          <h1>SurveyAutomator</h1>
+          <p data-i18n="header_subtitle">Rapid Manual String Entry & Automated Google Form Submitter (900 Forms)</p>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <!-- Language Switcher Pills -->
+        <div class="lang-switcher">
+          <button class="lang-btn active" id="lang-en" onclick="switchLanguage('en')">🇬🇧 English</button>
+          <button class="lang-btn" id="lang-th" onclick="switchLanguage('th')">🇹🇭 ไทย</button>
+        </div>
+
+        <!-- Dark / Light Theme Switcher -->
+        <div class="theme-switch-wrapper" title="Toggle Light/Dark Mode">
+          <span class="theme-icon-label"><i class="fa-solid fa-sun"></i></span>
+          <label class="theme-switch" for="checkbox-theme">
+            <input type="checkbox" id="checkbox-theme" aria-label="Toggle dark mode">
+            <div class="slider round"></div>
+          </label>
+          <span class="theme-icon-label"><i class="fa-solid fa-moon"></i></span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Action Navigation Strip -->
+    <div class="nav-strip">
+      <div class="view-tabs">
+        <button class="nav-tab-btn active" data-tab="rapid">
+          <i class="fa-keyboard fa-solid"></i>
+          <span>Rapid Manual Entry</span>
+        </button>
+        <button class="nav-tab-btn" data-tab="records">
+          <i class="fa-solid fa-table-list"></i>
+          <span data-i18n="nav_review">Data Review</span>
+        </button>
+        <button class="nav-tab-btn" data-tab="submit">
+          <i class="fa-paper-plane fa-solid"></i>
+          <span data-i18n="nav_submit">Batch Submit</span>
+        </button>
+      </div>
+
+      <div class="header-actions">
+        <button class="btn btn-danger" id="btn-clear-all" onclick="clearAllUploadedData()">
+          <i class="fa-trash fa-solid"></i> <span data-i18n="btn_clear_all">Clear All</span>
+        </button>
+        <button class="btn btn-secondary" id="btn-export-excel">
+          <i class="fa-file-excel fa-regular"></i> <span data-i18n="btn_export">Export Excel</span>
+        </button>
+        <button class="btn btn-primary" id="btn-quick-submit">
+          <i class="fa-solid fa-bolt"></i> <span id="hdr-submit-btn-text">Batch Submitter</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Dashboard Summary Grid Strip -->
+    <section class="summary-strip">
+      <div class="summary-card card-total">
+        <div class="summary-icon"><i class="fa-solid fa-file-lines"></i></div>
+        <div class="summary-data">
+          <span class="summary-val" id="stat-total">0</span>
+          <span class="summary-lbl" data-i18n="stat_total">Total Forms</span>
+        </div>
+      </div>
+      <div class="summary-card card-success">
+        <div class="summary-icon"><i class="fa-circle-check fa-solid"></i></div>
+        <div class="summary-data">
+          <span class="summary-val" id="stat-verified">0</span>
+          <span class="summary-lbl" data-i18n="stat_verified">Verified Forms</span>
+        </div>
+      </div>
+      <div class="summary-card card-warning">
+        <div class="summary-icon"><i class="fa-triangle-exclamation fa-solid"></i></div>
+        <div class="summary-data">
+          <span class="summary-val" id="stat-flagged">0</span>
+          <span class="summary-lbl" data-i18n="stat_flagged">Needs Review</span>
+        </div>
+      </div>
+      <div class="summary-card card-info">
+        <div class="summary-icon"><i class="fa-solid fa-box-archive"></i></div>
+        <div class="summary-data">
+          <span class="summary-val" id="stat-submitted">0</span>
+          <span class="summary-lbl" data-i18n="stat_submitted">Archived (Submitted)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Views Wrapper -->
+    <div class="tab-content-wrapper">
+
+      <!-- View 1: Rapid Manual Digit String Entry -->
+      <div class="tab-page active" id="tab-rapid">
+        <div class="card-panel">
+          <div class="panel-header">
+            <h2 class="panel-title"><i class="fa-solid fa-keyboard"></i> <span>Rapid Digit String Manual Entry</span></h2>
+            
+            <!-- Master Department Selector Strip -->
+            <div style="display: flex; align-items: center; gap: 0.75rem; background: var(--surface-secondary); padding: 0.4rem 1rem; border-radius: 30px; border: 1px solid var(--border);">
+              <span style="font-size: 0.85rem; font-weight: 700; color: var(--primary);"><i class="fa-solid fa-building-flag"></i> Master Batch Department:</span>
+              <select id="master-department" style="width: auto; padding: 4px 10px; font-size: 0.85rem; font-weight: 600;" onchange="setMasterDepartment(this.value)">
+                <option value="">[ None - Select per form ]</option>
+                <option value="ACC-SWI">ACC-SWI</option>
+                <option value="AUD">AUD</option>
+                <option value="BOL">BOL</option>
+                <option value="ENG">ENG</option>
+                <option value="FIN">FIN</option>
+                <option value="GA">GA</option>
+                <option value="GER">GER</option>
+                <option value="GM">GM</option>
+                <option value="HRE">HRE</option>
+                <option value="MIS">MIS</option>
+                <option value="PAC">PAC</option>
+                <option value="PD 1">PD 1</option>
+                <option value="PD 2-Indus">PD 2-Indus</option>
+                <option value="PD 3">PD 3</option>
+                <option value="PE+จัดการวัตถุดิบ">PE+จัดการวัตถุดิบ</option>
+                <option value="PLN">PLN</option>
+                <option value="PSN">PSN</option>
+                <option value="PUR">PUR</option>
+                <option value="QA">QA</option>
+                <option value="QC">QC</option>
+                <option value="S&L">S&L</option>
+                <option value="SAF">SAF</option>
+                <option value="Shipping ก.ท.ม.">Shipping ก.ท.ม.</option>
+                <option value="SWI Biogas" selected>SWI Biogas</option>
+                <option value="SWI Solar">SWI Solar</option>
+                <option value="UTL">UTL</option>
+                <option value="WHL">WHL</option>
+                <option value="เกษตรสัมพันธ์">เกษตรสัมพันธ์</option>
+                <option value="จัดหาวัดถุดิบ">จัดหาวัดถุดิบ</option>
+                <option value="สหกรณ์">สหกรณ์</option>
+                <option value="KBE">KBE</option>
+              </select>
+            </div>
+          </div>
+
+          <form id="rapid-entry-form" onsubmit="saveRapidEntry(event)">
+            
+            <div class="form-row-2col" style="margin-bottom: 1.5rem;">
+              <div class="form-group">
+                <label>Form ID / Reference:</label>
+                <input type="text" id="rapid-form-id" class="form-input" placeholder="Auto-generated e.g. FORM_022" required>
+              </div>
+              <div class="form-group">
+                <label>Form File / Batch Tag:</label>
+                <input type="text" id="rapid-file-tag" class="form-input" value="Manual Rapid Entry Batch" placeholder="e.g. Batch 3 Paper Forms">
+              </div>
+            </div>
+
+            <!-- Part 1 Digit String Input (21 digits) -->
+            <div class="card-panel-sub mb-16">
+              <div class="sub-panel-header">
+                <h4>Part 1: Engagement (21 Digits String, Scale 1-5 or 0 for Blank)</h4>
+                <span class="digit-count-badge" id="count-p1">0 / 21 Digits</span>
+              </div>
+              <input type="text" id="string-p1" class="form-input string-input" placeholder="Type 21 digits e.g. 334445533221434321554" maxlength="21" autocomplete="off" oninput="updateStringPreview('p1', 21)">
+              <div class="live-string-preview" id="preview-p1">
+                <span class="placeholder-hint">Type 21 digits above to see live question breakdown...</span>
+              </div>
+            </div>
+
+            <!-- Part 2 Digit String Input (27 digits) -->
+            <div class="card-panel-sub mb-16">
+              <div class="sub-panel-header">
+                <h4>Part 2: Behavior & Culture (27 Digits String, Scale 1-4 or 0 for Blank)</h4>
+                <span class="digit-count-badge" id="count-p2">0 / 27 Digits</span>
+              </div>
+              <input type="text" id="string-p2" class="form-input string-input" placeholder="Type 27 digits e.g. 334443322143432144332214344" maxlength="27" autocomplete="off" oninput="updateStringPreview('p2', 27)">
+              <div class="live-string-preview" id="preview-p2">
+                <span class="placeholder-hint">Type 27 digits above to see live question breakdown...</span>
+              </div>
+            </div>
+
+            <!-- Part 3 Digit String Inputs (Two Separate 18-digit Strings) -->
+            <div class="card-panel-sub mb-16">
+              <div class="sub-panel-header">
+                <h4>Part 3: Self & Others Ratings (Two 18-Digit Strings, Scale 1-5 or 0 for Blank)</h4>
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem;">
+                <!-- Self Rating String -->
+                <div>
+                  <div style="display:flex; justify-content: space-between; align-items:center; margin-bottom:4px;">
+                    <label>Self Rating String (18 Digits):</label>
+                    <span class="digit-count-badge" id="count-p3-self">0 / 18 Digits</span>
+                  </div>
+                  <input type="text" id="string-p3-self" class="form-input string-input" placeholder="Type 18 digits e.g. 334455332244113322" maxlength="18" autocomplete="off" oninput="updateStringPreview('p3-self', 18)">
+                  <div class="live-string-preview" id="preview-p3-self">
+                    <span class="placeholder-hint">Type 18 digits above for Self...</span>
+                  </div>
+                </div>
+
+                <!-- Others Rating String -->
+                <div>
+                  <div style="display:flex; justify-content: space-between; align-items:center; margin-bottom:4px;">
+                    <label>Others Rating String (18 Digits):</label>
+                    <span class="digit-count-badge" id="count-p3-others">0 / 18 Digits</span>
+                  </div>
+                  <input type="text" id="string-p3-others" class="form-input string-input" placeholder="Type 18 digits e.g. 444455334444223344" maxlength="18" autocomplete="off" oninput="updateStringPreview('p3-others', 18)">
+                  <div class="live-string-preview" id="preview-p3-others">
+                    <span class="placeholder-hint">Type 18 digits above for Others...</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Part 4 Demographics Manual Inputs -->
+            <div class="card-panel-sub mb-16">
+              <div class="sub-panel-header">
+                <h4>Part 4: Demographics (Personal Information)</h4>
+              </div>
+
+              <div class="editor-grid-3col mb-12">
+                <div class="form-group">
+                  <label>Age (Number):</label>
+                  <input type="number" id="rapid-age" class="form-input" placeholder="e.g. 35">
+                </div>
+                <div class="form-group">
+                  <label>Tenure (Years):</label>
+                  <input type="number" id="rapid-tenure" class="form-input" placeholder="e.g. 8">
+                </div>
+                <div class="form-group">
+                  <label>Number of Children:</label>
+                  <input type="number" id="rapid-children" class="form-input" placeholder="e.g. 2">
+                </div>
+              </div>
+
+              <div class="editor-grid-3col mb-12">
+                <div class="form-group">
+                  <label>Sex (Checkbox Option):</label>
+                  <select id="rapid-gender" class="form-input" onchange="toggleGenderOtherInput(this.value)">
+                    <option value="">[ Blank / Unanswered ]</option>
+                    <option value="ชาย">Male (ชาย)</option>
+                    <option value="หญิง">Female (หญิง)</option>
+                    <option value="อื่น ๆ">Other (อื่น ๆ)</option>
+                  </select>
+                </div>
+                <div class="form-group" id="rapid-gender-other-group" style="display:none;">
+                  <label>Specify Other Sex:</label>
+                  <input type="text" id="rapid-gender-other" class="form-input" placeholder="Specify text">
+                </div>
+                <div class="form-group">
+                  <label>Marital Status:</label>
+                  <select id="rapid-status" class="form-input">
+                    <option value="">[ Blank / Unanswered ]</option>
+                    <option value="โสด">Single (โสด)</option>
+                    <option value="สมรส">Married (สมรส)</option>
+                    <option value="แยกกันอยู่">Separated (แยกกันอยู่)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Education Level:</label>
+                  <select id="rapid-education" class="form-input">
+                    <option value="">[ Blank / Unanswered ]</option>
+                    <option value="ประถมศึกษา">Primary School (ประถมศึกษา)</option>
+                    <option value="มัธยมศึกษาตอนต้น">Junior High School (มัธยมศึกษาตอนต้น)</option>
+                    <option value="มัธยมศึกษาตอนปลาย / ปวช.">High School / Vocational (มัธยมศึกษาตอนปลาย / ปวช.)</option>
+                    <option value="ปวส.">High Vocational Certificate (ปวส.)</option>
+                    <option value="ปริญญาตรี">Bachelor's Degree (ปริญญาตรี)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="editor-grid-2col">
+                <div class="form-group">
+                  <label>Position Level:</label>
+                  <select id="rapid-position" class="form-input">
+                    <option value="">[ Blank / Unanswered ]</option>
+                    <option value="พนักงาน">Employee / Staff (พนักงาน)</option>
+                    <option value="เจ้าหน้าที่">Officer (เจ้าหน้าที่)</option>
+                    <option value="หัวหน้าแผนก / ผู้ช่วยหัวหน้าแผนก">Section Head / Assistant (หัวหน้าแผนก...)</option>
+                    <option value="ผู้จัดการแผนก / ผู้ช่วยผู้จัดการแผนก / ผู้จัดการฝ่ายขึ้นไป">Department Manager / Higher (ผู้จัดการ...)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Department (Auto-Locked to Master):</label>
+                  <select id="rapid-department" class="form-input">
+                    <option value="">[ Blank / Unanswered ]</option>
+                    <option value="ACC-SWI">ACC-SWI</option>
+                    <option value="AUD">AUD</option>
+                    <option value="BOL">BOL</option>
+                    <option value="ENG">ENG</option>
+                    <option value="FIN">FIN</option>
+                    <option value="GA">GA</option>
+                    <option value="GER">GER</option>
+                    <option value="GM">GM</option>
+                    <option value="HRE">HRE</option>
+                    <option value="MIS">MIS</option>
+                    <option value="PAC">PAC</option>
+                    <option value="PD 1">PD 1</option>
+                    <option value="PD 2-Indus">PD 2-Indus</option>
+                    <option value="PD 3">PD 3</option>
+                    <option value="PE+จัดการวัตถุดิบ">PE+จัดการวัตถุดิบ</option>
+                    <option value="PLN">PLN</option>
+                    <option value="PSN">PSN</option>
+                    <option value="PUR">PUR</option>
+                    <option value="QA">QA</option>
+                    <option value="QC">QC</option>
+                    <option value="S&L">S&L</option>
+                    <option value="SAF">SAF</option>
+                    <option value="Shipping ก.ท.ม.">Shipping ก.ท.ม.</option>
+                    <option value="SWI Biogas" selected>SWI Biogas</option>
+                    <option value="SWI Solar">SWI Solar</option>
+                    <option value="UTL">UTL</option>
+                    <option value="WHL">WHL</option>
+                    <option value="เกษตรสัมพันธ์">เกษตรสัมพันธ์</option>
+                    <option value="จัดหาวัดถุดิบ">จัดหาวัดถุดิบ</option>
+                    <option value="สหกรณ์">สหกรณ์</option>
+                    <option value="KBE">KBE</option>
+                  </select>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Action Save Bar -->
+            <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1.5rem;">
+              <button type="button" class="btn btn-secondary" onclick="resetRapidForm()">
+                <i class="fa-rotate-left fa-solid"></i> Reset Form
+              </button>
+              <button type="submit" class="btn btn-success btn-large" style="width: auto;">
+                <i class="fa-solid fa-plus-circle"></i> Save Form & Create Next (Enter ↵)
+              </button>
+            </div>
+
+          </form>
+
+        </div>
+      </div>
+
+      <!-- View 2: Data Review Table -->
+      <div class="tab-page" id="tab-records">
+        <div class="card-panel">
+          <div class="panel-header">
+            <h2 class="panel-title"><i class="fa-solid fa-list-check"></i> <span data-i18n="table_title">Survey Response Data Review</span></h2>
+            <div class="table-filters">
+              <button class="filter-btn active" data-filter="all" data-i18n="filter_all">All Pending</button>
+              <button class="filter-btn" data-filter="needs_review" data-i18n="filter_flagged">🟡 Needs Review</button>
+              <button class="filter-btn" data-filter="verified" data-i18n="filter_verified">🟢 Clear</button>
+              <button class="filter-btn" data-filter="archive" data-i18n="filter_archive">📦 Archive (Submitted)</button>
+            </div>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="col_id">Form ID</th>
+                  <th data-i18n="col_filename">Batch / File Label</th>
+                  <th data-i18n="col_consent">Consent</th>
+                  <th data-i18n="col_age">Age</th>
+                  <th data-i18n="col_tenure">Tenure</th>
+                  <th data-i18n="col_status">Status</th>
+                  <th data-i18n="col_action">Action</th>
+                </tr>
+              </thead>
+              <tbody id="records-table-body">
+                <!-- Dynamic Rows Loaded Here -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- View 3: Google Form Submitter Engine -->
+      <div class="tab-page" id="tab-submit">
+        <div class="card-panel">
+          <div class="panel-header">
+            <h2 class="panel-title"><i class="fa-brands fa-google"></i> <span data-i18n="submit_heading">Google Form Submitter Engine</span></h2>
+            
+            <!-- Mode Toggle: Test Mode vs Live Mode -->
+            <div style="display: flex; align-items: center; gap: 0.75rem; background: var(--surface-secondary); padding: 0.4rem 1rem; border-radius: 30px; border: 1px solid var(--border);">
+              <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">Mode:</span>
+              <button class="mode-btn active" id="btn-mode-test" onclick="setSubmissionMode(true)">🧪 Test Mode (Dry Run)</button>
+              <button class="mode-btn" id="btn-mode-live" onclick="setSubmissionMode(false)">🔴 Live Mode (Google Form)</button>
+            </div>
+          </div>
+          
+          <div class="form-group" style="margin-bottom: 1.5rem;">
+            <p style="font-size: 0.95rem;"><span data-i18n="submit_target">Target Form</span>: <strong>https://forms.gle/PoGfa594QpC6uaBJ8</strong></p>
+            <p id="mode-desc-text" style="color: #f59e0b; font-weight: 500; font-size: 0.9rem; margin-top: 4px;">
+              <i class="fa-solid fa-flask"></i> <strong>Test Mode Active:</strong> Submitting will build & log the full payload to test file <code>uploads/test_submission_payloads.json</code> without sending live requests.
+            </p>
+          </div>
+
+          <div style="display: flex; gap: 1.5rem; align-items: center; background: var(--surface-secondary); padding: 1.5rem; border-radius: var(--radius-md); border: 1px solid var(--border);">
+            <div style="text-align: center; padding-right: 1.5rem; border-right: 1px solid var(--border);">
+              <span id="ready-count" style="font-size: 2.2rem; font-weight: 700; color: var(--primary); font-family: var(--font-heading);">0</span>
+              <span style="display: block; font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;" data-i18n="ready_label">Pending Unsubmitted</span>
+            </div>
+            <button class="btn btn-warning btn-large" id="btn-start-submit" style="flex: 1; font-weight: 700;">
+              <i class="fa-solid fa-vial"></i> <span id="main-submit-btn-text">Run Test Batch (Log Payload Output)</span>
+            </button>
+          </div>
+
+          <div id="submission-logs" style="margin-top: 1.5rem; background: #111; color: #10b981; font-family: monospace; font-size: 0.85rem; padding: 1rem; border-radius: var(--radius-sm); max-height: 280px; overflow-y: auto;">
+            <div class="log-entry log-info">[System] Test Mode Active — Click button to generate and inspect submission payload log.</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Verification & Response Editor Modal (Single-pane focused editor without PDF view) -->
+    <div class="modal-overlay" id="edit-modal" style="display: none;">
+      <div class="modal-container modal-large" style="width: 850px;">
+        <div class="modal-header">
+          <h3><i class="fa-solid fa-pen-to-square"></i> <span data-i18n="modal_title">Individual Question Response Editor</span></h3>
+          <button class="modal-close" onclick="closeModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="modal-record-id">
+          
+          <!-- Flagged Alert Banner -->
+          <div class="flagged-banner" id="modal-flag-banner" style="display: none;">
+            <i class="fa-triangle-exclamation fa-solid"></i>
+            <div>
+              <strong>Points Requiring Attention (Flagged Questions):</strong>
+              <p id="modal-flag-reason-text"></p>
+            </div>
+          </div>
+
+          <div class="editor-tabs">
+            <button class="editor-tab-btn active" id="tab-btn-part1" onclick="switchEditorTab('part1')">Part 1 (Q1-21) <span class="tab-badge" id="badge-tab-part1" style="display:none;">⚠️ 1</span></button>
+            <button class="editor-tab-btn" id="tab-btn-part2" onclick="switchEditorTab('part2')">Part 2 (Q1-27) <span class="tab-badge" id="badge-tab-part2" style="display:none;">⚠️ 1</span></button>
+            <button class="editor-tab-btn" id="tab-btn-part3" onclick="switchEditorTab('part3')">Part 3 (Self/Org) <span class="tab-badge" id="badge-tab-part3" style="display:none;">⚠️ 1</span></button>
+            <button class="editor-tab-btn" id="tab-btn-part4" onclick="switchEditorTab('part4')">Part 4 (Demographics) <span class="tab-badge" id="badge-tab-part4" style="display:none;">⚠️ 1</span></button>
+          </div>
+
+          <!-- Editor Sections -->
+          <div class="editor-section active" id="editor-part1">
+            <h4 data-i18n="part1_title" style="font-size:0.95rem; margin-bottom:1rem;">Part 1: Engagement (Scale 1-5 or Blank)</h4>
+            <div class="questions-scroll-list" id="q-list-part1"></div>
+          </div>
+
+          <div class="editor-section" id="editor-part2">
+            <h4 data-i18n="part2_title" style="font-size:0.95rem; margin-bottom:1rem;">Part 2: Behavior & Culture (Scale 1-4 or Blank)</h4>
+            <div class="questions-scroll-list" id="q-list-part2"></div>
+          </div>
+
+          <div class="editor-section" id="editor-part3">
+            <h4 data-i18n="part3_title" style="font-size:0.95rem; margin-bottom:1rem;">Part 3: Self & Others Rating (Scale 1-5 or Blank)</h4>
+            <div class="questions-scroll-list" id="q-list-part3"></div>
+          </div>
+
+          <div class="editor-section" id="editor-part4">
+            <h4 data-i18n="part4_title" style="font-size:0.95rem; margin-bottom: 1rem;">Part 4: Demographics (Personal Information)</h4>
+            
+            <div class="form-group mb-12">
+              <label><input type="checkbox" id="modal-consent" checked> <strong data-i18n="modal_consent_label">Acknowledge & Consent Checkbox</strong></label>
+            </div>
+
+            <div class="editor-grid-2col">
+              <div class="form-group">
+                <label data-i18n="modal_gender_label">Sex (Checkbox):</label>
+                <select id="modal-gender" class="form-input">
+                  <option value="">[ Blank / Unanswered ]</option>
+                  <option value="ชาย">Male (ชาย)</option>
+                  <option value="หญิง">Female (หญิง)</option>
+                  <option value="อื่น ๆ">Other (อื่น ๆ)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label data-i18n="modal_gender_other_label">Sex (Specify Other):</label>
+                <input type="text" id="modal-gender-other" class="form-input" placeholder="Specify text if Other">
+              </div>
+
+              <div class="form-group">
+                <label data-i18n="modal_age_label">Age (Handwritten):</label>
+                <input type="text" id="modal-age" class="form-input" placeholder="Leave blank or enter number">
+              </div>
+              <div class="form-group">
+                <label data-i18n="modal_tenure_label">Tenure (Handwritten):</label>
+                <input type="text" id="modal-tenure" class="form-input" placeholder="Leave blank or enter number">
+              </div>
+
+              <div class="form-group">
+                <label data-i18n="modal_status_label">Marital Status:</label>
+                <select id="modal-status" class="form-input">
+                  <option value="">[ Blank / Unanswered ]</option>
+                  <option value="โสด" data-i18n="status_single">Single</option>
+                  <option value="สมรส" data-i18n="status_married">Married</option>
+                  <option value="แยกกันอยู่" data-i18n="status_separated">Separated</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label data-i18n="modal_children_label">Number of Children (Handwritten):</label>
+                <input type="text" id="modal-children" class="form-input" placeholder="Leave blank or enter number">
+              </div>
+
+              <div class="form-group">
+                <label data-i18n="modal_edu_label">Education Level:</label>
+                <select id="modal-education" class="form-input">
+                  <option value="">[ Blank / Unanswered ]</option>
+                  <option value="ประถมศึกษา">Primary School</option>
+                  <option value="มัธยมศึกษาตอนต้น">Junior High School</option>
+                  <option value="มัธยมศึกษาตอนปลาย / ปวช.">High School / Vocational</option>
+                  <option value="ปวส.">High Vocational Certificate</option>
+                  <option value="ปริญญาตรี">Bachelor's Degree</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label data-i18n="modal_position_label">Position Level:</label>
+                <select id="modal-position" class="form-input">
+                  <option value="">[ Blank / Unanswered ]</option>
+                  <option value="พนักงาน">Employee / Staff</option>
+                  <option value="เจ้าหน้าที่">Officer</option>
+                  <option value="หัวหน้าแผนก / ผู้ช่วยหัวหน้าแผนก">Section Head / Assistant Head</option>
+                  <option value="ผู้จัดการแผนก / ผู้ช่วยผู้จัดการแผนก / ผู้จัดการฝ่ายขึ้นไป">Department Manager / Higher</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group mt-12">
+              <label data-i18n="modal_dept_label">Department (Checkbox):</label>
+              <select id="modal-department" class="form-input">
+                <option value="">[ Blank / Unanswered ]</option>
+                <option value="ACC-SWI">ACC-SWI</option>
+                <option value="AUD">AUD</option>
+                <option value="BOL">BOL</option>
+                <option value="ENG">ENG</option>
+                <option value="FIN">FIN</option>
+                <option value="GA">GA</option>
+                <option value="GER">GER</option>
+                <option value="GM">GM</option>
+                <option value="HRE">HRE</option>
+                <option value="MIS">MIS</option>
+                <option value="PAC">PAC</option>
+                <option value="PD 1">PD 1</option>
+                <option value="PD 2-Indus">PD 2-Indus</option>
+                <option value="PD 3">PD 3</option>
+                <option value="PE+จัดการวัตถุดิบ">PE+จัดการวัตถุดิบ</option>
+                <option value="PLN">PLN</option>
+                <option value="PSN">PSN</option>
+                <option value="PUR">PUR</option>
+                <option value="QA">QA</option>
+                <option value="QC">QC</option>
+                <option value="S&L">S&L</option>
+                <option value="SAF">SAF</option>
+                <option value="Shipping ก.ท.ม.">Shipping ก.ท.ม.</option>
+                <option value="SWI Biogas">SWI Biogas</option>
+                <option value="SWI Solar">SWI Solar</option>
+                <option value="UTL">UTL</option>
+                <option value="WHL">WHL</option>
+                <option value="เกษตรสัมพันธ์">เกษตรสัมพันธ์</option>
+                <option value="จัดหาวัดถุดิบ">จัดหาวัดถุดิบ</option>
+                <option value="สหกรณ์">สหกรณ์</option>
+                <option value="KBE">KBE</option>
+              </select>
+            </div>
+          </div>
+
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" onclick="closeModal()" data-i18n="btn_cancel">Cancel</button>
+          <button class="btn btn-primary" onclick="saveModalChanges()" data-i18n="btn_save">Save & Verify</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+      <p class="footer-credits">&copy; 2026 SurveyAutomator. Runs entirely in your local environment.</p>
+    </footer>
+
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

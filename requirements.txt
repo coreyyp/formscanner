@@ -1,0 +1,8 @@
+Flask==3.0.0
+gunicorn==21.2.0
+requests==2.31.0
+pandas==2.2.0
+openpyxl==3.1.2
+opencv-python-headless==4.9.0.80
+numpy==1.26.4
+PyMuPDF==1.23.26
