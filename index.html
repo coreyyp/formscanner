@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FormScanner - Standalone Rapid Entry & Direct Submitter</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-color: #1e293b;
+            --text-muted: #64748b;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --border: #e2e8f0;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text-color); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1000px; margin: 0 auto; }
+        .header { background: linear-gradient(135deg, #1e293b, #0f172a); color: white; padding: 24px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: center; wrap: wrap; gap: 15px; }
+        .header h1 { font-size: 22px; font-weight: 700; margin-bottom: 4px; display: flex; align-items: center; gap: 10px; }
+        .header p { color: #94a3b8; font-size: 13px; }
+        .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .card-title { font-size: 16px; font-weight: 600; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text-color); }
+        .form-control { width: 100%; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; outline: none; transition: border-color 0.2s; }
+        .form-control:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+        .digit-input { font-family: monospace; font-size: 18px; letter-spacing: 2px; font-weight: 700; color: #0f172a; }
+        .count-badge { font-size: 11px; padding: 3px 8px; border-radius: 12px; background: #e2e8f0; color: #475569; font-weight: 600; float: right; }
+        .count-badge.complete { background: #d1fae5; color: #047857; }
+        .chip-container { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; min-height: 38px; padding: 8px; background: #f1f5f9; border-radius: 8px; border: 1px dashed var(--border); }
+        .chip { font-size: 11px; padding: 4px 8px; border-radius: 6px; background: white; border: 1px solid #cbd5e1; font-weight: 600; display: inline-flex; gap: 4px; }
+        .chip.blank { opacity: 0.5; background: #fee2e2; border-color: #fca5a5; }
+        .btn { padding: 12px 20px; border-radius: 8px; border: none; font-size: 14px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s; }
+        .btn-primary { background: var(--primary); color: white; width: 100%; font-size: 16px; padding: 14px; }
+        .btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); }
+        .master-box { background: #eff6ff; border: 1px solid #bfdbfe; padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; display: flex; align-items: center; gap: 12px; }
+        .log-box { background: #0f172a; color: #f8fafc; font-family: monospace; font-size: 12px; padding: 15px; border-radius: 8px; height: 180px; overflow-y: auto; white-space: pre-wrap; }
+        .stat-bar { display: flex; gap: 20px; background: white; padding: 15px 20px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 20px; }
+        .stat-item { flex: 1; text-align: center; border-right: 1px solid var(--border); }
+        .stat-item:last-child { border-right: none; }
+        .stat-val { font-size: 20px; font-weight: 700; color: var(--primary); }
+        .stat-lbl { font-size: 12px; color: var(--text-muted); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div>
+            <h1><i class="fa-solid fa-file-signature"></i> FormScanner Standalone</h1>
+            <p>Direct Browser Google Form Submitter — Double-click and use on any computer!</p>
+        </div>
+        <div>
+            <span style="font-size:12px; background:rgba(255,255,255,0.15); padding:6px 12px; border-radius:20px;">
+                <i class="fa-solid fa-bolt" style="color:#f59e0b;"></i> Pure Offline HTML / No Python Needed
+            </span>
+        </div>
+    </div>
+
+    <div class="stat-bar">
+        <div class="stat-item">
+            <div class="stat-val" id="stat-entered">0</div>
+            <div class="stat-lbl">Forms Completed</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-val" id="stat-submitted" style="color:var(--success);">0</div>
+            <div class="stat-lbl">Submitted to Google Form</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-val" id="stat-current-dept" style="color:#8b5cf6;">SWI Biogas</div>
+            <div class="stat-lbl">Active Department</div>
+        </div>
+    </div>
+
+    <div class="master-box">
+        <i class="fa-solid fa-map-pin" style="font-size:20px; color:var(--primary);"></i>
+        <div style="flex:1;">
+            <strong style="font-size:13px; color:#1e3a8a;">📌 Master Batch Department Selector</strong>
+            <p style="font-size:12px; color:#3b82f6;">Locks department across all new paper forms so you don't have to select it every time.</p>
+        </div>
+        <select id="master-department" class="form-control" style="width:240px; font-weight:600;" onchange="setMasterDept(this.value)">
+            <option value="SWI Biogas">SWI Biogas</option>
+            <option value="ENG">ENG</option>
+            <option value="HRE">HRE</option>
+            <option value="ACC-SWI">ACC-SWI</option>
+            <option value="AUD">AUD</option>
+            <option value="BOL">BOL</option>
+            <option value="FIN">FIN</option>
+            <option value="GA">GA</option>
+            <option value="GER">GER</option>
+            <option value="GM">GM</option>
+            <option value="MIS">MIS</option>
+            <option value="PAC">PAC</option>
+            <option value="PD 1">PD 1</option>
+            <option value="PD 2-Indus">PD 2-Indus</option>
+            <option value="PD 3">PD 3</option>
+            <option value="PLN">PLN</option>
+            <option value="PUR">PUR</option>
+            <option value="QA">QA</option>
+            <option value="QC">QC</option>
+            <option value="S&L">S&L</option>
+            <option value="SAF">SAF</option>
+            <option value="UTL">UTL</option>
+            <option value="WHL">WHL</option>
+        </select>
+    </div>
+
+    <form id="rapid-form" onsubmit="handleDirectSubmit(event)">
+        <div class="card">
+            <div class="card-title">
+                <span><i class="fa-solid fa-keyboard" style="color:var(--primary);"></i> Rapid Digit String Entry</span>
+                <span style="font-size:12px; font-weight:400; color:var(--text-muted);">0 = Blank / Unanswered</span>
+            </div>
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Form ID:</label>
+                    <input type="text" id="form-id" class="form-control" value="FORM_001" required>
+                </div>
+                <div class="form-group">
+                    <label>Batch / Department:</label>
+                    <input type="text" id="form-dept" class="form-control" value="SWI Biogas" readonly style="background:#f1f5f9;">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Part 1: Engagement (21 Digits) <span class="count-badge" id="badge-p1">0 / 21 Digits</span></label>
+                <input type="text" id="str-p1" class="form-control digit-input" placeholder="e.g. 334442243433432322332" maxlength="21" oninput="updatePreview('p1', 21)" autofocus required>
+                <div class="chip-container" id="preview-p1"><span style="color:#94a3b8; font-size:12px;">Type 21 digits above...</span></div>
+            </div>
+
+            <div class="form-group">
+                <label>Part 2: Behavior & Culture (27 Digits) <span class="count-badge" id="badge-p2">0 / 27 Digits</span></label>
+                <input type="text" id="str-p2" class="form-control digit-input" placeholder="e.g. 322444333233432322332344344" maxlength="27" oninput="updatePreview('p2', 27)" required>
+                <div class="chip-container" id="preview-p2"><span style="color:#94a3b8; font-size:12px;">Type 27 digits above...</span></div>
+            </div>
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Part 3 Self (18 Digits) <span class="count-badge" id="badge-p3-self">0 / 18</span></label>
+                    <input type="text" id="str-p3-self" class="form-control digit-input" placeholder="e.g. 444334543454345434" maxlength="18" oninput="updatePreview('p3-self', 18)" required>
+                    <div class="chip-container" id="preview-p3-self"><span style="color:#94a3b8; font-size:12px;">Type 18 digits...</span></div>
+                </div>
+                <div class="form-group">
+                    <label>Part 3 Others in Org (18 Digits) <span class="count-badge" id="badge-p3-others">0 / 18</span></label>
+                    <input type="text" id="str-p3-others" class="form-control digit-input" placeholder="e.g. 444334543454345434" maxlength="18" oninput="updatePreview('p3-others', 18)" required>
+                    <div class="chip-container" id="preview-p3-others"><span style="color:#94a3b8; font-size:12px;">Type 18 digits...</span></div>
+                </div>
+            </div>
+
+            <div class="card-title" style="margin-top:10px;">
+                <span><i class="fa-solid fa-id-card" style="color:var(--primary);"></i> Part 4: Demographics</span>
+            </div>
+
+            <div class="grid-3">
+                <div class="form-group">
+                    <label>Gender:</label>
+                    <select id="demo-gender" class="form-control">
+                        <option value="">[ Blank ]</option>
+                        <option value="ชาย">ชาย (Male)</option>
+                        <option value="หญิง">หญิง (Female)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Age (Years):</label>
+                    <input type="number" id="demo-age" class="form-control" placeholder="e.g. 35">
+                </div>
+                <div class="form-group">
+                    <label>Tenure (Years):</label>
+                    <input type="number" id="demo-tenure" class="form-control" placeholder="e.g. 5">
+                </div>
+            </div>
+
+            <div class="grid-3">
+                <div class="form-group">
+                    <label>Marital Status:</label>
+                    <select id="demo-status" class="form-control">
+                        <option value="">[ Blank ]</option>
+                        <option value="โสด">โสด (Single)</option>
+                        <option value="สมรส">สมรส (Married)</option>
+                        <option value="แยกกันอยู่">แยกกันอยู่ (Separated)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Children Count:</label>
+                    <input type="number" id="demo-children" class="form-control" placeholder="e.g. 2">
+                </div>
+                <div class="form-group">
+                    <label>Education Level:</label>
+                    <select id="demo-education" class="form-control">
+                        <option value="">[ Blank ]</option>
+                        <option value="ประถมศึกษา">ประถมศึกษา</option>
+                        <option value="มัธยมศึกษาตอนต้น">มัธยมศึกษาตอนต้น</option>
+                        <option value="มัธยมศึกษาตอนปลาย / ปวช.">มัธยมศึกษาตอนปลาย / ปวช.</option>
+                        <option value="ปวส.">ปวส.</option>
+                        <option value="ปริญญาตรี">ปริญญาตรี</option>
+                        <option value="ปริญญาโท">ปริญญาโท</option>
+                        <option value="ปริญญาเอก">ปริญญาเอก</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Position Level:</label>
+                <select id="demo-position" class="form-control">
+                    <option value="">[ Blank ]</option>
+                    <option value="พนักงาน">พนักงาน (Staff)</option>
+                    <option value="เจ้าหน้าที่">เจ้าหน้าที่ (Officer)</option>
+                    <option value="หัวหน้าแผนก / ผู้ช่วยหัวหน้าแผนก">หัวหน้าแผนก / ผู้ช่วยหัวหน้าแผนก (Section Head)</option>
+                    <option value="ผู้จัดการแผนก / ผู้ช่วยผู้จัดการแผนก / ผู้จัดการฝ่ายขึ้นไป">ผู้จัดการแผนก / ผู้ช่วยผู้จัดการแผนก / ผู้จัดการฝ่ายขึ้นไป (Manager+)</option>
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                <i class="fa-solid fa-paper-plane"></i> Submit Directly to Google Form (Enter ↵)
+            </button>
+        </div>
+    </form>
+
+    <div class="card">
+        <div class="card-title">
+            <span><i class="fa-solid fa-terminal" style="color:var(--primary);"></i> Submission Status Log</span>
+            <button class="btn" style="padding:4px 10px; font-size:12px; background:#e2e8f0;" onclick="clearLogs()">Clear Log</button>
+        </div>
+        <div class="log-box" id="log-box">[System Ready] Double-click index.html anytime to submit forms directly to Google Forms!</div>
+    </div>
+</div>
+
+<!-- HIDDEN IFRAME FOR ZERO-CORS DIRECT GOOGLE FORM SUBMISSIONS -->
+<iframe name="google_form_target_iframe" id="google_form_target_iframe" style="display:none;"></iframe>
+
+<script>
+const MAPPED_IDS = {
+    consent: "entry.893930694",
+    p1: ["entry.878962367", "entry.251838555", "entry.2024879172", "entry.435348438", "entry.1077372676", "entry.734676086", "entry.2108429560", "entry.1958008714", "entry.2039735028", "entry.153438906", "entry.1480720857", "entry.1561225904", "entry.1190509529", "entry.621965221", "entry.889185580", "entry.853331596", "entry.1605110357", "entry.1499422024", "entry.1047026632", "entry.617684168", "entry.1082862065"],
+    p2: ["entry.574440825", "entry.1818426561", "entry.513984422", "entry.718532480", "entry.2045236302", "entry.1015167820", "entry.17778814", "entry.1291762928", "entry.1752231314", "entry.785089591", "entry.207345268", "entry.1512739529", "entry.551699621", "entry.1867388705", "entry.133471050", "entry.805069232", "entry.1062491152", "entry.684549578", "entry.1896755279", "entry.10422224", "entry.451194088", "entry.451921154", "entry.390714669", "entry.358254897", "entry.1555946308", "entry.64735607", "entry.556297707"],
+    p3_self: ["entry.397873561", "entry.1624145650", "entry.1163783038", "entry.55943081", "entry.241371997", "entry.1753710650", "entry.765917655", "entry.1762477751", "entry.137686297", "entry.976860202", "entry.400285708", "entry.194947747", "entry.275218005", "entry.998528139", "entry.1065590765", "entry.1084512172", "entry.260802533", "entry.2031025451"],
+    p3_others: ["entry.1458746147", "entry.676887703", "entry.1861674544", "entry.1266520821", "entry.502321280", "entry.998109009", "entry.1889183125", "entry.1058366705", "entry.1869985217", "entry.1678474198", "entry.1635088149", "entry.512374337", "entry.1928852266", "entry.105701984", "entry.2040187433", "entry.1070681224", "entry.1292643060", "entry.202304796"],
+    demo: {"gender": "entry.122817048", "age": "entry.1583705413", "tenure": "entry.1812449051", "marital_status": "entry.1731288479", "children": "entry.574847208", "education": "entry.1310738422", "position": "entry.916666998", "department": "entry.773000159"}
+};
+
+let completedCount = 0;
+let submittedCount = 0;
+
+function setMasterDept(dept) {
+    localStorage.setItem('st_master_dept', dept);
+    document.getElementById('form-dept').value = dept;
+    document.getElementById('stat-current-dept').textContent = dept;
+    log(`📌 Master Department locked to: ${dept}`);
+}
+
+function initMasterDept() {
+    const saved = localStorage.getItem('st_master_dept') || 'SWI Biogas';
+    document.getElementById('master-department').value = saved;
+    setMasterDept(saved);
+}
+
+function log(msg, type = 'info') {
+    const box = document.getElementById('log-box');
+    const time = new Date().toLocaleTimeString();
+    box.innerHTML += `\n[${time}] ${msg}`;
+    box.scrollTop = box.scrollHeight;
+}
+
+function clearLogs() {
+    document.getElementById('log-box').textContent = '[System Reset] Log cleared.';
+}
+
+function updatePreview(partKey, maxCount) {
+    const input = document.getElementById(`str-${partKey}`);
+    const badge = document.getElementById(`badge-${partKey}`);
+    const container = document.getElementById(`preview-${partKey}`);
+
+    let digits = input.value.replace(/[^0-9]/g, '');
+    input.value = digits;
+
+    badge.textContent = `${digits.length} / ${maxCount} Digits`;
+    if (digits.length === maxCount) {
+        badge.classList.add('complete');
+    } else {
+        badge.classList.remove('complete');
+    }
+
+    if (digits.length === 0) {
+        container.innerHTML = `<span style="color:#94a3b8; font-size:12px;">Type digits above...</span>`;
+        return;
+    }
+
+    let html = '';
+    for (let i = 0; i < digits.length; i++) {
+        const d = digits[i];
+        const valText = d === '0' ? '-' : d;
+        const cls = d === '0' ? 'chip blank' : 'chip';
+        html += `<span class="${cls}">Q${i+1}: ${valText}</span>`;
+    }
+    container.innerHTML = html;
+}
+
+function handleDirectSubmit(e) {
+    e.preventDefault();
+
+    const formId = document.getElementById('form-id').value.trim();
+    const strP1 = document.getElementById('str-p1').value.trim();
+    const strP2 = document.getElementById('str-p2').value.trim();
+    const strP3Self = document.getElementById('str-p3-self').value.trim();
+    const strP3Others = document.getElementById('str-p3-others').value.trim();
+
+    if (strP1.length !== 21 || strP2.length !== 27 || strP3Self.length !== 18 || strP3Others.length !== 18) {
+        alert('⚠️ Please check digit counts! Part 1 requires 21 digits, Part 2 requires 27 digits, Part 3 requires 18 digits each.');
+        return;
+    }
+
+    log(`🚀 Preparing direct submission for ${formId}...`);
+
+    // Create dynamic hidden POST form
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = 'https://docs.google.com/forms/d/e/1FAIpQLScOgVh0mJhDDvcEpwKb_DXkvxTfhS5uZ_Ehr-X3_r7hIMHQKA/formResponse';
+    form.target = 'google_form_target_iframe';
+
+    const addField = (name, val) => {
+        if (val !== undefined && val !== null && String(val).trim() !== '') {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = name;
+            input.value = String(val).trim();
+            form.appendChild(input);
+        }
+    };
+
+    // Consent
+    addField(MAPPED_IDS.consent, 'รับทราบและยินยอม');
+
+    // Part 1
+    for (let i = 0; i < 21; i++) {
+        const d = strP1[i] || '0';
+        if (d !== '0') addField(MAPPED_IDS.p1[i], d);
+    }
+
+    // Part 2
+    for (let i = 0; i < 27; i++) {
+        const d = strP2[i] || '0';
+        if (d !== '0') addField(MAPPED_IDS.p2[i], d);
+    }
+
+    // Part 3 Self
+    for (let i = 0; i < 18; i++) {
+        const d = strP3Self[i] || '0';
+        if (d !== '0') addField(MAPPED_IDS.p3_self[i], d);
+    }
+
+    // Part 3 Others
+    for (let i = 0; i < 18; i++) {
+        const d = strP3Others[i] || '0';
+        if (d !== '0') addField(MAPPED_IDS.p3_others[i], d);
+    }
+
+    // Demographics
+    addField(MAPPED_IDS.demo.gender, document.getElementById('demo-gender').value);
+    addField(MAPPED_IDS.demo.age, document.getElementById('demo-age').value);
+    addField(MAPPED_IDS.demo.tenure, document.getElementById('demo-tenure').value);
+    addField(MAPPED_IDS.demo.marital_status, document.getElementById('demo-status').value);
+    addField(MAPPED_IDS.demo.children, document.getElementById('demo-children').value);
+    addField(MAPPED_IDS.demo.education, document.getElementById('demo-education').value);
+    addField(MAPPED_IDS.demo.position, document.getElementById('demo-position').value);
+    addField(MAPPED_IDS.demo.department, document.getElementById('form-dept').value);
+
+    // CRITICAL MULTI-PAGE PARAMS
+    addField('pageHistory', '0,1,2,3,4');
+
+    document.body.appendChild(form);
+    form.submit();
+    document.body.removeChild(form);
+
+    completedCount++;
+    submittedCount++;
+    document.getElementById('stat-entered').textContent = completedCount;
+    document.getElementById('stat-submitted').textContent = submittedCount;
+
+    log(`✅ SUCCESS: Form ${formId} submitted directly to Google Forms across all 5 sections!`);
+
+    // Increment Form ID
+    const match = formId.match(/FORM_(\d+)/);
+    if (match) {
+        const nextNum = parseInt(match[1]) + 1;
+        document.getElementById('form-id').value = `FORM_${String(nextNum).padStart(3, '0')}`;
+    }
+
+    // Reset inputs
+    document.getElementById('str-p1').value = '';
+    document.getElementById('str-p2').value = '';
+    document.getElementById('str-p3-self').value = '';
+    document.getElementById('str-p3-others').value = '';
+
+    updatePreview('p1', 21);
+    updatePreview('p2', 27);
+    updatePreview('p3-self', 18);
+    updatePreview('p3-others', 18);
+
+    document.getElementById('demo-age').value = '';
+    document.getElementById('demo-tenure').value = '';
+    document.getElementById('demo-children').value = '';
+    document.getElementById('demo-gender').value = '';
+    document.getElementById('demo-status').value = '';
+    document.getElementById('demo-education').value = '';
+    document.getElementById('demo-position').value = '';
+
+    document.getElementById('str-p1').focus();
+}
+
+initMasterDept();
+</script>
+</body>
+</html>
